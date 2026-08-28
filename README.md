@@ -326,6 +326,89 @@ automation:
           message: "🧂 Salt is running low, time to refill the brine tank."
 ```
 
+### Unusually sustained flow (tap left running)
+
+`water_flow` is sampled every 90 seconds, which is plenty for a condition that
+already waits ten minutes.
+
+```yaml
+automation:
+  - alias: "Water — sustained flow for 10 minutes"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.erie_home_water_flow
+        above: 5
+        for: "00:10:00"
+    actions:
+      - action: notify.mobile_app_iphone
+        data:
+          message: "💧 Water has been flowing above 5 L/min for 10 minutes."
+```
+
+### Slow leak at night
+
+A leaking toilet runs at 0.1 to 1 L/min, well under the threshold above. Watching
+for *any* flow during the small hours catches what that threshold misses.
+
+```yaml
+automation:
+  - alias: "Water — continuous flow overnight"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.erie_home_water_flow
+        above: 0
+        for: "00:30:00"
+    conditions:
+      - condition: time
+        after: "01:00:00"
+        before: "05:00:00"
+    actions:
+      - action: notify.mobile_app_iphone
+        data:
+          message: "💧 Water has been flowing for 30 minutes overnight — possible leak."
+```
+
+### 100 litres in a single hour
+
+`total_volume` only ever grows, so it cannot be compared to a threshold
+directly. A `statistics` helper turns it into the volume consumed over a moving
+window — and being a counter, it misses nothing between two polls, unlike the
+sampled flow.
+
+```yaml
+# configuration.yaml
+sensor:
+  - platform: statistics
+    name: "Water used last hour"
+    unique_id: water_used_last_hour
+    entity_id: sensor.erie_home_total_volume
+    state_characteristic: change
+    max_age:
+      hours: 1
+    sampling_size: 100
+```
+
+```yaml
+automation:
+  - alias: "Water — 100 L in one hour"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.water_used_last_hour
+        above: 100
+    actions:
+      - action: notify.mobile_app_iphone
+        data:
+          message: >-
+            💧 {{ states('sensor.water_used_last_hour') | round(0) }} L used in the
+            past hour.
+```
+
+> **Two caveats.** The softener only measures the water that flows through it:
+> depending on your plumbing, cold kitchen taps and outdoor taps are often
+> bypassed, so garden watering may never show up. And `water_flow` is a
+> snapshot taken every 90 seconds — a short burst between two polls is invisible
+> to it, though `total_volume` still accounts for it.
+
 ### Regeneration reminder
 
 ```yaml

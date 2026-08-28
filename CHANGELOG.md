@@ -2,6 +2,20 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.5 — 2026-08-28
+
+Documentation release; the integration code is unchanged since 2.0.3.
+
+### Added
+
+- Water alert automations: sustained flow, slow overnight leak, and 100 litres
+  in a single hour. The last one goes through a `statistics` helper, because
+  `total_volume` only ever grows and cannot be compared to a threshold
+  directly.
+- A note on what these alerts can and cannot see: the softener only measures
+  the water flowing through it, and `water_flow` is sampled every 90 seconds
+  while `total_volume` misses nothing between polls.
+
 ## 2.0.4 — 2026-08-28
 
 Documentation release; the integration code is unchanged since 2.0.3.
