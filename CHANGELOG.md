@@ -2,6 +2,26 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.2 — 2026-08-28
+
+Documentation release; the integration code is unchanged since 2.0.1.
+
+### Added
+
+- Screenshots of the dashboard, the device page and the setup screen, plus a
+  table mapping the mobile application's screens onto the entities.
+- A section documenting the polling rhythm: 90 s for live data, about 15
+  minutes for settings, history and consumption graphs. Also notes that the
+  appliance's own clock may drift by a couple of minutes, which `system_time`
+  reports faithfully.
+
+### Changed
+
+- The documented dashboard now reads the current figures from the
+  `consumption_today` and `consumption_this_month` sensors rather than from a
+  `statistic` card: those sensors carry the appliance's own history, whereas
+  Home Assistant statistics only start on the day the integration is installed.
+
 ## 2.0.1 — 2026-08-28
 
 ### Fixed

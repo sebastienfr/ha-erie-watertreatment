@@ -1,3 +1,5 @@
+<img src="img/icon.png" width="104" align="right" alt="Erie Water Treatment">
+
 # Erie Water Treatment — Home Assistant integration
 
 Home Assistant integration for **Erie IQsoft** water softeners driven by the
@@ -10,89 +12,14 @@ remaining capacity, regeneration history, salt usage and alerts.
 ![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
 
+![Dashboard](img/screenshots/dashboard.png)
+
 > Unofficial integration, not affiliated with Erie Water Treatment or Pentair.
 > The cloud API is not publicly documented: it was reconstructed by observing
 > the mobile application's traffic and may change without notice.
-
-## Entities
-
-The identifiers below assume an appliance named `home` in the mobile
-application — an “Erie home” device in Home Assistant — and an instance
-configured in English.
-
-> **Your actual identifiers may differ.** Entities declare `has_entity_name`,
-> so Home Assistant builds their `entity_id` from the device name and the
-> translated entity name, in your instance's language at the time they were
-> added. On a French instance, `capacity_level` becomes `niveau_de_capacite`.
-> Check the exact identifiers under **Developer tools → States**, or rename the
-> entities from their settings page — which the modern naming makes possible,
-> unlike the original version that had no `unique_id`.
-
-### Sensors
-
-| Entity | Example | Unit | Notes |
-|---|---|---|---|
-| `sensor.erie_home_total_volume` | 358,476 | L | Total volume since installation. Increasing counter, usable in the **Energy dashboard**. |
-| `sensor.erie_home_water_flow` | 0 | L/min | Instantaneous flow. |
-| `sensor.erie_home_remaining_capacity` | 2,930 | L | Softened water left before regeneration. |
-| `sensor.erie_home_capacity_level` | 97 | % | Equivalent of the application's progress bar. |
-| `sensor.erie_home_days_remaining` | 16 | d | Days left, as reported by the appliance. |
-| `sensor.erie_home_status` | `In Service` | — | Operating status. |
-| `sensor.erie_home_last_regeneration` | 2026-08-27 15:59 | — | Timestamp of the last regeneration. |
-| `sensor.erie_home_last_maintenance` | `unknown` | — | Empty until a service is recorded. |
-| `sensor.erie_home_regeneration_count` | 175 | — | Total regenerations. The last 20 are listed in an attribute. |
-| `sensor.erie_home_salt_used_last_regeneration` | 1,250 | g | Salt consumed by the last regeneration. |
-| `sensor.erie_home_last_regeneration_level` | 40 | % | Share of a full regeneration (3,125 g). |
-| `sensor.erie_home_consumption_today` | 0 | L | Consumption for the current day. |
-| `sensor.erie_home_consumption_this_month` | 2,224 | L | Consumption for the current month. |
-| `sensor.erie_home_warning` | `None` | — | Normalised, **translated** warning: None / Low salt / Maintenance required / Other. |
-| `sensor.erie_home_warnings` | `unknown` | — | Raw labels returned by the API, joined. Full list in an attribute. |
-| `sensor.erie_home_water_hardness` | 36 | °f | Installation hardness; the unit follows the appliance setting. |
-| `sensor.erie_home_hardness_unit` | `°f` | — | Unit configured on the appliance. |
-| `sensor.erie_home_system_time` | `0:36` | — | Appliance internal clock. |
-| `sensor.erie_home_scheduled_regeneration_time` | `02:00 h` | — | Scheduled regeneration time. |
-| `sensor.erie_home_device_language` | `French` | — | Appliance language. |
-
-### Binary sensors
-
-| Entity | Class | Notes |
-|---|---|---|
-| `binary_sensor.erie_home_low_salt` | problem | Low salt level alert. |
-| `binary_sensor.erie_home_maintenance_required` | problem | Service due. |
-| `binary_sensor.erie_home_problem` | problem | At least one active warning. |
-| `binary_sensor.erie_home_holiday_mode` | — | Holiday mode enabled. |
-| `binary_sensor.erie_home_salt_alarm_enabled` | — | Cloud-side “salt alarm” notification enabled. |
-| `binary_sensor.erie_home_maintenance_alarm_enabled` | — | Cloud-side “maintenance” notification enabled. |
-
-Entities marked as diagnostic are grouped separately on the device page. Those
-the water softener does not advertise — through the `features` endpoint — are
-not created at all.
-
-## Several water softeners
-
-If your account drives more than one appliance — a main residence and a holiday
-home, for instance — the setup offers a selection menu. **Each softener gets its
-own config entry**: simply add the integration again to configure the next one.
-Already configured appliances drop out of the list, and when none is left the
-setup stops and says so.
-
-Each appliance becomes a separate device in Home Assistant, with its own serial
-number, entities and prefix (`Erie house`, `Erie cottage`).
-
-## Languages
-
-The integration ships in **English and French**; Home Assistant picks up your
-instance's language for entity names, setup screens and error messages.
-
-The Erie Connect API itself is always queried in English: that is what makes
-warning recognition reliable, whatever language the appliance is set to.
-Warnings are therefore reduced to normalised states that Home Assistant
-translates — `sensor.*_warning` reads “Niveau de sel bas” on a French instance.
-The raw API label stays available on `sensor.*_warnings` and in its attributes.
-
-To add a language, copy `custom_components/erie_watertreatment/translations/en.json`
-under the wanted language code and translate the values; `make test` checks that
-no key is missing and no label is empty.
+>
+> The screenshots come from a French instance; entity names follow the language
+> of your own Home Assistant.
 
 ## Installation
 
@@ -100,7 +27,7 @@ no key is missing and no label is empty.
 
 1. Click the **Add this repository to HACS** button above, or in HACS:
    **⋮ → Custom repositories**, this repository's URL, category **Integration**.
-2. Install “Erie Water Treatment”, then restart Home Assistant.
+2. Install “Erie Water Treatment”, then **restart Home Assistant**.
 
 ### Manually
 
@@ -111,66 +38,274 @@ make install HA_CONFIG=/path/to/config
 Or copy `custom_components/erie_watertreatment/` into the `custom_components/`
 folder of your configuration and restart.
 
+> Restarting matters: reloading the integration is not enough after an upgrade,
+> because Python does not re-import an already loaded module.
+
 ## Setup
 
 **Settings → Devices & services → Add integration → Erie Water Treatment**, then
 enter the credentials of the Erie Connect / Pentair Home mobile application.
 
-The integration polls the cloud every 90 seconds for the live state. Settings,
-regeneration history and consumption graphs, which change slowly, are re-read
-roughly every 15 minutes — to keep the load on an undocumented API reasonable.
+<img src="img/screenshots/config-flow.png" width="620" alt="Setup screen">
 
-If the password changes, Home Assistant offers a **re-authentication** flow; the
-integration no longer has to be removed and added again.
+The password field is masked, and the form is translated. If the password ever
+changes, Home Assistant offers a **re-authentication** flow instead of forcing
+you to delete and re-add the integration.
 
-## Lovelace cards
+All entities are grouped under a single device carrying the manufacturer, the
+model, the serial number and the firmware version — so they can be renamed and
+assigned to an area from the interface.
 
-### Overview
+<img src="img/screenshots/device-page.png" width="760" alt="Device page">
 
-```yaml
-type: entities
-title: Water softener
-entities:
-  - entity: sensor.erie_home_status
-    name: Status
-  - entity: sensor.erie_home_capacity_level
-    name: Remaining capacity
-  - entity: sensor.erie_home_remaining_capacity
-    name: Softened water left
-  - entity: sensor.erie_home_days_remaining
-    name: Days until regeneration
-  - entity: sensor.erie_home_last_regeneration
-    name: Last regeneration
-  - entity: sensor.erie_home_salt_used_last_regeneration
-    name: Salt used
-  - entity: binary_sensor.erie_home_low_salt
-    name: Salt level
+## Entities
+
+Identifiers depend on your device name and on the language of your instance.
+The examples below assume a device named `Erie home` on an English instance;
+check yours under **Developer tools → States**, or list them with:
+
+```jinja
+{% for e in integration_entities('erie_watertreatment') %}
+{{ e }} = {{ states(e) }}
+{%- endfor %}
 ```
 
-### Water consumption
+### Sensors
 
-Because `total_volume` is declared with `device_class: water` and
-`state_class: total_increasing`, Home Assistant computes its own statistics.
-The native card is enough, with no dependency on `mini-graph-card`:
+| Entity | Example | Unit | Notes |
+|---|---|---|---|
+| `total_volume` | 358,520 | L | Total volume since installation. Increasing counter, usable in the **Energy dashboard**. |
+| `water_flow` | 0 | L/min | Instantaneous flow. |
+| `remaining_capacity` | 2,886 | L | Softened water left before regeneration. |
+| `capacity_level` | 96 | % | Equivalent of the application's progress bar. |
+| `days_remaining` | 16 | d | Days left, as reported by the appliance. |
+| `status` | `In service` | — | Operating state, **translated**; the raw label stays in the `raw_status` attribute. |
+| `last_regeneration` | 19 hours ago | — | Timestamp of the last regeneration. |
+| `last_maintenance` | `unknown` | — | Empty until a service is recorded. |
+| `regeneration_count` | 175 | — | Total regenerations. The last 20 are listed in an attribute. |
+| `salt_used_last_regeneration` | 1,250 | g | Salt consumed by the last regeneration. |
+| `last_regeneration_level` | 40 | % | Share of a full regeneration (3,125 g). |
+| `consumption_today` | 30 | L | Consumption for the current day, **read from the appliance**. |
+| `consumption_this_month` | 2,264 | L | Consumption for the current month. |
+| `warning` | `None` | — | Normalised, **translated** warning: None / Low salt / Maintenance required / Other. |
+| `warnings` | `unknown` | — | Raw labels returned by the API, joined. Full list in an attribute. |
+| `water_hardness` | 36 | °f | Installation hardness; the unit follows the appliance setting. |
+| `hardness_unit` | `°f` | — | Unit configured on the appliance. |
+| `system_time` | `10:53` | — | Appliance internal clock. |
+| `scheduled_regeneration_time` | `02:00 h` | — | Scheduled regeneration time. |
+| `device_language` | `French` | — | Appliance language. |
+
+### Binary sensors
+
+| Entity | Class | Notes |
+|---|---|---|
+| `low_salt` | problem | Low salt level alert. |
+| `maintenance_required` | problem | Service due. |
+| `problem` | problem | At least one active warning. |
+| `holiday_mode` | — | Holiday mode enabled. |
+| `salt_alarm_enabled` | — | Cloud-side “salt alarm” notification enabled. |
+| `maintenance_alarm_enabled` | — | Cloud-side “maintenance” notification enabled. |
+
+Diagnostic entities are grouped separately on the device page. Entities the
+appliance does not advertise — through the `features` endpoint — are not
+created at all.
+
+## What the integration reads
+
+Every value comes from the same cloud the mobile application uses, so both stay
+in agreement. The screenshot below shows the application next to the dashboard
+above: `2886 L` remaining, `0 L/min`, regeneration scheduled at `02:00`.
+
+<img src="img/screenshots/mobile-app.png" width="330" align="right" alt="Erie Connect mobile application">
+
+| Mobile application | Entity |
+|---|---|
+| Your appliance is: *In Service* | `status` |
+| Current flow | `water_flow` |
+| Progress bar | `capacity_level` |
+| Remaining capacity | `remaining_capacity` |
+| Water consumption graph | `consumption_today` / `consumption_this_month` |
+| Holiday mode | `holiday_mode` |
+| Settings → Hardness | `water_hardness` |
+| Settings → System time | `system_time` |
+| Settings → Notifications | `salt_alarm_enabled`, `maintenance_alarm_enabled` |
+| Information → Last regeneration | `last_regeneration` |
+| Information → Number of regenerations | `regeneration_count` |
+| Information → Total volume | `total_volume` |
+
+The application's three actions — *Salt added?*, *Regenerate*, *Holiday mode* —
+are **not** exposed; see [Known limitations](#known-limitations).
+
+<br clear="right">
+
+## Polling
+
+Live data (status, flow, volume, capacity) is polled every **90 seconds**.
+Settings, regeneration history and consumption graphs change slowly and are
+re-read roughly every **15 minutes**, to keep the load on an undocumented API
+reasonable.
+
+Two consequences worth knowing:
+
+- `system_time`, `water_hardness` and the consumption sensors can lag by up to
+  a quarter of an hour.
+- The appliance's own clock may drift from real time — a couple of minutes is
+  normal, and `system_time` reports it faithfully rather than correcting it.
+
+## Dashboard
+
+The view above uses **native cards only**, with no extra HACS dependency.
+Copy it into **Settings → Dashboards → your dashboard → ⋮ → Raw configuration
+editor**, replacing the `erie_home` prefix with your own.
+
+<details>
+<summary>Full YAML of the view</summary>
 
 ```yaml
-type: statistics-graph
-title: Daily water consumption
-entities:
-  - sensor.erie_home_total_volume
-stat_types:
-  - change
-period: day
-days_to_show: 30
-chart_type: bar
+- title: Water softener
+  path: water-softener
+  icon: mdi:water-opacity
+  type: sections
+  max_columns: 3
+  sections:
+    - type: grid
+      cards:
+        - type: markdown
+          visibility:
+            - condition: state
+              entity: binary_sensor.erie_home_problem
+              state: "on"
+          content: >-
+            ## ⚠️ {{ states('sensor.erie_home_warning') }}
+
+            {% for w in state_attr('sensor.erie_home_warnings', 'warnings') %}
+            - {{ w }}
+            {% endfor %}
+
+        - type: heading
+          heading: Status
+          icon: mdi:water-check
+
+        - type: gauge
+          entity: sensor.erie_home_capacity_level
+          name: Remaining capacity
+          min: 0
+          max: 100
+          needle: true
+          severity:
+            red: 0
+            yellow: 15
+            green: 40
+
+        - type: tile
+          entity: sensor.erie_home_status
+          name: Status
+        - type: tile
+          entity: sensor.erie_home_water_flow
+          name: Current flow
+        - type: tile
+          entity: sensor.erie_home_remaining_capacity
+          name: Softened water left
+        - type: tile
+          entity: sensor.erie_home_days_remaining
+          name: Days until regeneration
+
+        - type: heading
+          heading: Alerts
+          heading_style: subtitle
+          icon: mdi:alert-outline
+        - type: tile
+          entity: binary_sensor.erie_home_low_salt
+          name: Salt level
+          state_content: state
+        - type: tile
+          entity: binary_sensor.erie_home_maintenance_required
+          name: Service
+          state_content: state
+
+    - type: grid
+      cards:
+        - type: heading
+          heading: Regeneration
+          icon: mdi:recycle
+
+        - type: tile
+          entity: sensor.erie_home_last_regeneration
+          name: Last regeneration
+        - type: tile
+          entity: sensor.erie_home_regeneration_count
+          name: Total count
+        - type: tile
+          entity: sensor.erie_home_salt_used_last_regeneration
+          name: Salt used
+        - type: tile
+          entity: sensor.erie_home_scheduled_regeneration_time
+          name: Scheduled at
+        - type: tile
+          entity: sensor.erie_home_last_maintenance
+          name: Last service
+
+        - type: heading
+          heading: Appliance
+          heading_style: subtitle
+          icon: mdi:information-outline
+        - type: entities
+          show_header_toggle: false
+          entities:
+            - sensor.erie_home_water_hardness
+            - sensor.erie_home_hardness_unit
+            - sensor.erie_home_system_time
+            - sensor.erie_home_device_language
+            - binary_sensor.erie_home_holiday_mode
+            - type: divider
+            - binary_sensor.erie_home_salt_alarm_enabled
+            - binary_sensor.erie_home_maintenance_alarm_enabled
+
+    - type: grid
+      cards:
+        - type: heading
+          heading: Consumption
+          icon: mdi:chart-bar
+
+        - type: tile
+          entity: sensor.erie_home_consumption_today
+          name: Today
+        - type: tile
+          entity: sensor.erie_home_consumption_this_month
+          name: This month
+
+        - type: statistics-graph
+          title: Daily consumption
+          entities:
+            - sensor.erie_home_total_volume
+          stat_types:
+            - change
+          period: day
+          days_to_show: 30
+          chart_type: bar
+
+        - type: tile
+          entity: sensor.erie_home_total_volume
+          name: Meter
+          state_content: state
+
+        - type: history-graph
+          title: Flow
+          hours_to_show: 24
+          entities:
+            - sensor.erie_home_water_flow
 ```
 
-That sensor can also be added to the **Energy dashboard**
-(*Settings → Dashboards → Energy → Water consumption*).
+</details>
 
-> The `consumption_today` and `consumption_this_month` sensors deliberately have
-> no `device_class`, so they are not offered to the Energy dashboard where they
-> would duplicate `total_volume`.
+Prefer the `consumption_today` and `consumption_this_month` **sensors** over a
+`statistic` card for the current figures: they carry the appliance's own
+history, whereas Home Assistant statistics only start the day you install the
+integration. Keep `statistics-graph` for the long-term trend.
+
+`total_volume` can also feed the **Energy dashboard**
+(*Settings → Dashboards → Energy → Water consumption*), thanks to its
+`device_class: water` and `state_class: total_increasing`.
 
 ## Automations
 
@@ -211,6 +346,27 @@ automation:
           message: "No regeneration for more than 30 days."
 ```
 
+## Several water softeners
+
+If your account drives more than one appliance — a main residence and a holiday
+home, for instance — the setup offers a selection menu. **Each softener gets its
+own config entry**: add the integration again to configure the next one. Already
+configured appliances drop out of the list.
+
+## Languages
+
+The integration ships in **English and French**; Home Assistant picks up your
+instance's language for entity names, setup screens and error messages.
+
+The Erie Connect API itself is always queried in English: that is what makes
+status and warning recognition reliable, whatever language the appliance is set
+to. Both are reduced to normalised states that Home Assistant translates, while
+the raw labels stay available in attributes.
+
+To add a language, copy `custom_components/erie_watertreatment/translations/en.json`
+under the wanted language code and translate the values; `make test` checks that
+no key is missing and no label is empty.
+
 ## Troubleshooting
 
 Two standalone tools diagnose the setup without Home Assistant. They read the
@@ -246,17 +402,18 @@ make test       # tests only (no network access)
 The tests run without installing Home Assistant: `tools/ha_stubs.py` provides
 stand-ins for the modules involved. They are based on responses actually
 observed on an appliance, including its edge cases (empty `last_maintenance`,
-values suffixed with their unit).
+values suffixed with their unit, mixed-case authentication headers).
 
 ## Known limitations
 
 - **Read-only.** The API does accept writes (`POST settings`,
   `PUT notifications`), but the shape of those requests has not been
   established, so nothing is ever sent to the appliance. The mobile
-  application's actions — “Salt added?”, “Regenerate now”, “Holiday mode” — are
+  application's actions — *Salt added?*, *Regenerate now*, *Holiday mode* — are
   not exposed.
 - `days_remaining` is undocumented by the API; it is surfaced as-is.
-- Warning labels are requested in English, since salt detection relies on them.
+- Warning and status labels are requested in English, since their recognition
+  relies on them.
 
 ## Credits and licences
 
@@ -268,3 +425,7 @@ history it preserves:
 
 See [NOTICE](NOTICE) for the detailed attributions. This repository is
 distributed under the Apache-2.0 licence.
+
+The icon (`img/icon.svg`) is original artwork made for this project, released
+under the same licence. It deliberately does not reuse the manufacturer's logo:
+this integration is unofficial and must not be mistaken for a Pentair product.
