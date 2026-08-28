@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5ECBF5"/>
+      <stop offset="55%" stop-color="#1B8FD1"/>
+      <stop offset="100%" stop-color="#0B5C93"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(8, 8) scale(0.5625)">
+    <path d="M128 4 C128 4 220 114 220 160 A92 92 0 0 1 36 160 C36 114 128 4 128 4 Z"
+          fill="url(#water)"/>
+    <path d="M100 66 C82 96 66 128 66 156 A62 62 0 0 0 88 202 C62 174 64 128 100 66 Z"
+          fill="url(#sheen)"/>
+    <g fill="#FFFFFF">
+      <polygon points="106,138 128,160 106,182 84,160" opacity="0.97"/>
+      <polygon points="166,126 185,145 166,164 147,145" opacity="0.88"/>
+      <polygon points="142,192 159,209 142,226 125,209" opacity="0.78"/>
+    </g>
+  </g>
+
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="168" y="76" fill="#0B5C93" font-size="44" font-weight="700">Erie Water</text>
+    <text x="168" y="126" fill="#1B8FD1" font-size="44" font-weight="400">Treatment</text>
+  </g>
+</svg>

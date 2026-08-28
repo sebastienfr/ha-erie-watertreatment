@@ -426,6 +426,13 @@ history it preserves:
 See [NOTICE](NOTICE) for the detailed attributions. This repository is
 distributed under the Apache-2.0 licence.
 
-The icon (`img/icon.svg`) is original artwork made for this project, released
-under the same licence. It deliberately does not reuse the manufacturer's logo:
-this integration is unofficial and must not be mistaken for a Pentair product.
+The icon and logo (`img/*.svg`) are original artwork made for this project,
+released under the same licence. They deliberately do not reuse the
+manufacturer's logo: this integration is unofficial and must not be mistaken
+for a Pentair product.
+
+They are shipped inside the integration, in
+`custom_components/erie_watertreatment/brand/`, where Home Assistant picks them
+up automatically — no entry in the `home-assistant/brands` repository is
+needed. This requires **Home Assistant 2026.3 or newer**; older versions fall
+back to the brands CDN and show a placeholder instead.

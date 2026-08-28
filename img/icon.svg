@@ -14,18 +14,15 @@
     </linearGradient>
   </defs>
 
-  <!-- Drop -->
-  <path d="M128 18 C128 18 212 118 212 170 A84 84 0 0 1 44 170 C44 118 128 18 128 18 Z"
+  <path d="M128 4 C128 4 220 114 220 160 A92 92 0 0 1 36 160 C36 114 128 4 128 4 Z"
         fill="url(#water)"/>
 
-  <!-- Highlight -->
-  <path d="M104 74 C88 100 74 128 74 152 A54 54 0 0 0 92 192 C70 168 72 128 104 74 Z"
+  <path d="M100 66 C82 96 66 128 66 156 A62 62 0 0 0 88 202 C62 174 64 128 100 66 Z"
         fill="url(#sheen)"/>
 
-  <!-- Salt crystals -->
   <g fill="#FFFFFF">
-    <polygon points="110,146 130,166 110,186 90,166" opacity="0.97"/>
-    <polygon points="162,132 179,149 162,166 145,149" opacity="0.88"/>
-    <polygon points="142,192 157,207 142,222 127,207" opacity="0.78"/>
+    <polygon points="106,138 128,160 106,182 84,160" opacity="0.97"/>
+    <polygon points="166,126 185,145 166,164 147,145" opacity="0.88"/>
+    <polygon points="142,192 159,209 142,226 125,209" opacity="0.78"/>
   </g>
 </svg>

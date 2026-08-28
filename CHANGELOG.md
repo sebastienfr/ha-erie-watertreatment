@@ -2,6 +2,24 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.3 — 2026-08-28
+
+### Added
+
+- Brand images shipped with the integration, in
+  `custom_components/erie_watertreatment/brand/`: `icon`, `logo` and a
+  `dark_logo` variant whose wordmark stays readable on dark themes, each with
+  its hDPI counterpart. Home Assistant 2026.3 and newer pick local brand images
+  up automatically and give them priority over the CDN, so the device page no
+  longer shows "logo not available" — and no pull request to the
+  `home-assistant/brands` repository is required. Older versions keep falling
+  back to the CDN placeholder.
+
+### Changed
+
+- The icon now fills its square. The drop left a wide transparent margin, which
+  made it look smaller than the other integrations in the list.
+
 ## 2.0.2 — 2026-08-28
 
 Documentation release; the integration code is unchanged since 2.0.1.
