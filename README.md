@@ -326,10 +326,41 @@ automation:
           message: "🧂 Salt is running low, time to refill the brine tank."
 ```
 
-### Unusually sustained flow (tap left running)
+### Burst pipe
 
-`water_flow` is sampled every 90 seconds, which is plenty for a condition that
-already waits ten minutes.
+A massive flow needs the fastest reaction the polling rhythm allows: two
+consecutive readings, so about three minutes.
+
+```yaml
+automation:
+  - alias: "Water — probable burst pipe"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.erie_home_water_flow
+        above: 15
+        for: "00:03:00"
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.erie_home_status
+            state: regenerating
+    actions:
+      - action: notify.mobile_app_iphone
+        data:
+          title: "🚨 Water"
+          message: >-
+            {{ states('sensor.erie_home_water_flow') }} L/min for 3 minutes —
+            shut the water off.
+          data:
+            push:
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+```
+
+### Tap left running
 
 ```yaml
 automation:
@@ -339,44 +370,74 @@ automation:
         entity_id: sensor.erie_home_water_flow
         above: 5
         for: "00:10:00"
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.erie_home_status
+            state: regenerating
     actions:
       - action: notify.mobile_app_iphone
         data:
           message: "💧 Water has been flowing above 5 L/min for 10 minutes."
 ```
 
-### Slow leak at night
+### Continuous slow leak
 
-A leaking toilet runs at 0.1 to 1 L/min, well under the threshold above. Watching
-for *any* flow during the small hours catches what that threshold misses.
+A leaking toilet runs at 0.1 to 1 L/min, far below the threshold above. What
+gives a leak away is not its rate but its **steadiness**: household use comes in
+bursts and returns to zero, a leak never does.
+
+Hence the upper bound: without it, a long shower or garden watering would
+trigger the alert. And 45 minutes rather than 30, because a washing machine
+draws water in stages — each return to zero restarts the timer.
 
 ```yaml
 automation:
-  - alias: "Water — continuous flow overnight"
+  - alias: "Water — continuous low flow"
     triggers:
       - trigger: numeric_state
         entity_id: sensor.erie_home_water_flow
         above: 0
-        for: "00:30:00"
+        below: 3
+        for: "00:45:00"
     conditions:
-      - condition: time
-        after: "01:00:00"
-        before: "05:00:00"
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.erie_home_status
+            state: regenerating
     actions:
       - action: notify.mobile_app_iphone
         data:
-          message: "💧 Water has been flowing for 30 minutes overnight — possible leak."
+          message: "💧 Low but uninterrupted flow for 45 minutes — probable leak."
 ```
 
 ### 100 litres in a single hour
 
 `total_volume` only ever grows, so it cannot be compared to a threshold
-directly. A `statistics` helper turns it into the volume consumed over a moving
-window — and being a counter, it misses nothing between two polls, unlike the
+directly: a `statistics` helper turns it into the volume consumed over a moving
+window. Being a counter, it also misses nothing between two polls, unlike the
 sampled flow.
 
+Create the helper from the interface — **Settings → Devices & services →
+Helpers → Create helper → Statistics** — with:
+
+| Field | Value |
+|---|---|
+| Entity | `sensor.erie_home_total_volume` |
+| Characteristic | **Change** |
+| Max age | 1 hour |
+| Sampling size | **100** |
+| Precision | 0 |
+
+> Raise the sampling size: the default of 20 samples covers only half an hour at
+> one reading every 90 seconds, so the helper would silently measure a shorter
+> window than the one you asked for.
+
+Or in YAML:
+
 ```yaml
-# configuration.yaml
 sensor:
   - platform: statistics
     name: "Water used last hour"
@@ -399,15 +460,20 @@ automation:
       - action: notify.mobile_app_iphone
         data:
           message: >-
-            💧 {{ states('sensor.water_used_last_hour') | round(0) }} L used in the
-            past hour.
+            💧 {{ states('sensor.water_used_last_hour') | round(0) }} L used in
+            the past hour.
 ```
 
-> **Two caveats.** The softener only measures the water that flows through it:
-> depending on your plumbing, cold kitchen taps and outdoor taps are often
-> bypassed, so garden watering may never show up. And `water_flow` is a
-> snapshot taken every 90 seconds — a short burst between two polls is invisible
-> to it, though `total_volume` still accounts for it.
+> **Calibrate against your own history.** On the installation these examples come
+> from, daily use ranges from 140 to 410 L and the highest hourly peak ever
+> recorded is 85 L — so 100 L in an hour is genuinely abnormal there. Check your
+> own peaks before reusing the threshold; filling a pool or washing a car will
+> cross it.
+
+> **Regeneration.** On the appliance tested, the water a regeneration consumes
+> does **not** appear in the consumption graphs: the softener meters the water
+> it delivers, not what it flushes to the drain. The `status` condition on each
+> automation is a safety net in case yours behaves differently.
 
 ### Regeneration reminder
 
