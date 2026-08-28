@@ -2,6 +2,32 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.6 — 2026-08-28
+
+Documentation release; the integration code is unchanged since 2.0.3. The water
+alerts published in 2.0.5 were revised before anyone could rely on them, and
+2.0.5 was tagged on an earlier commit that did not carry the revision.
+
+### Changed
+
+- The leak alert now bounds the flow on **both** sides (0 to 3 L/min) instead of
+  watching for any flow at all. What gives a leak away is not its rate but its
+  steadiness: household use comes in bursts and returns to zero, a leak never
+  does. Without an upper bound, a long shower would trigger it.
+- Its window goes from 30 to 45 minutes: a washing machine draws water in
+  stages, and each return to zero restarts the timer, so the longer window rules
+  out the remaining long-running uses.
+- The alert is no longer restricted to night-time. A leak is just as likely to
+  start during the day, when nobody is home to notice it.
+
+### Added
+
+- A burst pipe alert: above 15 L/min for 3 minutes, the fastest reaction the
+  90-second polling rhythm allows.
+- A condition excluding regeneration on every alert, as a safety net.
+- Guidance on calibrating the thresholds against one's own history, and the
+  finding that regeneration water does not appear in the consumption graphs.
+
 ## 2.0.5 — 2026-08-28
 
 Documentation release; the integration code is unchanged since 2.0.3.
