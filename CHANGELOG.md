@@ -2,6 +2,28 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.1 — 2026-08-28
+
+### Fixed
+
+- The status sensor exposed the raw English label returned by the API
+  ("In Service"), which no translation could reach. It becomes an `enum` whose
+  states Home Assistant translates, mapped by keyword so an unknown label falls
+  back to "other" instead of being lost. The original label stays readable
+  through the `raw_status` attribute. Error keywords are matched first, since
+  "Out of service" contains "service" but reports a fault.
+
+### Added
+
+- Original icon (`img/icon.svg`, exported to PNG) and GitHub social preview.
+  The manufacturer's logo is deliberately not reused: the integration is
+  unofficial.
+
+### Internal
+
+- Deep-copy the test fixture: a shallow copy let a test mutating a nested value
+  leak into the following ones.
+
 ## 2.0.0 — 2026-08-28
 
 Complete rewrite. The repository becomes a standalone project, installable
