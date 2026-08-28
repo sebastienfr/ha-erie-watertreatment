@@ -1,0 +1,13 @@
+{
+  "domain": "erie_watertreatment",
+  "name": "Erie Water Treatment",
+  "codeowners": ["@sebastienfr"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/sebastienfr/ha-erie-watertreatment",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/sebastienfr/ha-erie-watertreatment/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

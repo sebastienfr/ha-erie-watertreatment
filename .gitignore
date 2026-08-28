@@ -127,3 +127,10 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Erie Connect diagnostic dumps: they hold appliance data (see
+# tools/erie_diag.py --dump), even when the sensitive fields are redacted.
+# They must never be committed.
+dumps/
+*.dump.json
+erie.json

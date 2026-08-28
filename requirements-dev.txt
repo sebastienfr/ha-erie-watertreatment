@@ -1,0 +1,8 @@
+# Development dependencies only.
+# The integration itself has none: aiohttp is provided by Home Assistant, and
+# the Erie Connect client is vendored in this repository.
+aiohttp>=3.9
+# Used by the config flow; provided by Home Assistant in production.
+voluptuous>=0.14
+pytest>=8.0
+ruff>=0.6

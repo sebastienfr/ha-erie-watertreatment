@@ -1,0 +1,95 @@
+# Changelog
+
+This project follows [semantic versioning](https://semver.org/).
+
+## 2.0.0 — 2026-08-28
+
+Complete rewrite. The repository becomes a standalone project, installable
+through HACS, with no external dependency left.
+
+### Added
+
+- **HACS installation**: `hacs.json`, a `custom_components/` layout, a one-click
+  add button and continuous integration (hassfest, HACS action, ruff, pytest).
+- **Support for several water softeners**: when an account drives more than one,
+  a selection screen appears and each appliance gets its own config entry, with
+  its own device and entities. The previous version silently kept the first one.
+- **Translated warnings**: a `warning` sensor of type `enum` reduces the API's
+  free-form labels to normalised states that Home Assistant translates according
+  to the instance language. The raw label stays exposed separately.
+- **20 new entities**, bringing the total to 26: real instantaneous flow,
+  remaining capacity (litres and percent), days remaining, status, salt used by
+  the last regeneration, consumption for the day and the month, hardness,
+  hardness unit, system time, scheduled regeneration time, language, holiday
+  mode, alarm states, overall warning.
+- **Device grouping**: `unique_id` based on the serial number, `DeviceInfo` with
+  manufacturer, model, serial number and firmware version. Entities can now be
+  renamed from the user interface.
+- **Re-authentication flow**: a password change is handled in the interface,
+  without removing and re-adding the integration.
+- **French and English translations**, for the config flow as well as the entity
+  names.
+- **Standalone diagnostic tools**: `make diag` (raw API responses), `make probe`
+  (API capabilities), `make selftest` (entities and values, outside Home
+  Assistant). Credentials are read from a local `.env` file.
+- **Unit tests** (103) runnable without installing Home Assistant, based on
+  responses actually observed, including a consistency check of the language
+  files (no missing key, no empty label, every entity named).
+- `Makefile`, `ruff` configuration, `NOTICE` recording the licence attributions.
+
+### Changed
+
+- **API client vendored** (`api.py`) and rewritten on top of aiohttp: the
+  `erie-connect==0.4.4` dependency, frozen since May 2023, disappears from the
+  manifest, along with running a synchronous client in a thread.
+- **TLS verification enabled.** The original client disabled certificate
+  validation and therefore had to silence the `urllib3` logger; the API
+  certificate is valid, so this was never warranted.
+- **`total_volume`** is declared `device_class: water` /
+  `state_class: total_increasing`: Home Assistant computes the consumption
+  statistics itself and the sensor can feed the Energy dashboard.
+- Two-speed polling: 90 s for the live state, roughly 15 minutes for settings,
+  history and graphs, to go easy on an undocumented API.
+- Entities the appliance does not advertise (`features` endpoint) are no longer
+  created.
+
+### Fixed
+
+- `async_unload_entry` always raised a `NameError`: the `asyncio` module was
+  used there without being imported.
+- Platforms were forwarded once **per platform** with the complete list, which
+  created every entity twice.
+- The low-salt alert only inspected the **first** warning, so an alert arriving
+  in second position went unnoticed. The search now covers every warning,
+  case-insensitively.
+- `last_maintenance` exposed an empty string instead of an “unknown” state when
+  no service had been recorded, which made any date arithmetic on that sensor
+  impossible.
+- The coordinator was stored in `hass.data[DOMAIN]` without an entry key,
+  preventing any second instance.
+- The polling interval was hard-coded to 120 s, contradicting the
+  `SCAN_INTERVAL` constant set to 90 s.
+- `strings.py` had the wrong extension (`.json` expected) and did not declare
+  the password field.
+
+### Removed
+
+- The `flow` sensor that simulated a flow rate by subtracting two successive
+  `total_volume` readings — it returned `0` at start-up and wrongly declared
+  `state_class: total_increasing` on a difference. The real flow now comes from
+  the dedicated endpoint, and per-period consumption is computed by Home
+  Assistant.
+
+### Migrating from 1.0.3
+
+Entity identifiers change: remove the old integration, delete the manually
+installed `custom_components/erie_watertreatment` folder, then add the
+integration again. Cards relying on `sensor.erie_watertreatment_flow` should be
+replaced with a `statistics-graph` card based on `total_volume` (see the
+README). An entry created by version 1.x is detected at start-up and reported
+with an explicit message rather than a raw traceback.
+
+## 1.0.3 and earlier
+
+Versions published by Tomasz Gebarowski in the original repository,
+[`tgebarowski/erie-watertreatment-homeassistant`](https://github.com/tgebarowski/erie-watertreatment-homeassistant).

@@ -1,0 +1,131 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Erie Connect account",
+        "description": "Use the same credentials as the Erie Connect / Pentair Home mobile application.",
+        "data": {
+          "email": "Email address",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Erie Connect refused the stored credentials. Enter them again.",
+        "data": {
+          "email": "Email address",
+          "password": "Password"
+        }
+      },
+      "select_device": {
+        "title": "Select your water softener",
+        "description": "Several water softeners are linked to this account. Choose the one to add; repeat the setup to add the others.",
+        "data": {
+          "device_id": "Water softener"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email address or password.",
+      "cannot_connect": "Unable to reach the Erie Connect cloud.",
+      "no_device": "No water softener is linked to this account.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This water softener is already configured.",
+      "reauth_successful": "Credentials updated.",
+      "unique_id_mismatch": "This account controls a different water softener than the one configured.",
+      "no_new_device": "Every water softener on this account is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_volume": {
+        "name": "Total volume"
+      },
+      "water_flow": {
+        "name": "Water flow"
+      },
+      "remaining_capacity": {
+        "name": "Remaining capacity"
+      },
+      "capacity_percentage": {
+        "name": "Capacity level"
+      },
+      "days_remaining": {
+        "name": "Days remaining"
+      },
+      "status": {
+        "name": "Status"
+      },
+      "last_regeneration": {
+        "name": "Last regeneration"
+      },
+      "last_maintenance": {
+        "name": "Last maintenance"
+      },
+      "regeneration_count": {
+        "name": "Regeneration count"
+      },
+      "salt_used_last_regeneration": {
+        "name": "Salt used (last regeneration)"
+      },
+      "last_regeneration_percentage": {
+        "name": "Last regeneration level"
+      },
+      "consumption_today": {
+        "name": "Consumption today"
+      },
+      "consumption_month": {
+        "name": "Consumption this month"
+      },
+      "warnings": {
+        "name": "Warnings"
+      },
+      "water_hardness": {
+        "name": "Water hardness"
+      },
+      "hardness_unit": {
+        "name": "Hardness unit"
+      },
+      "system_time": {
+        "name": "System time"
+      },
+      "regeneration_time": {
+        "name": "Scheduled regeneration time"
+      },
+      "device_language": {
+        "name": "Device language"
+      },
+      "warning_state": {
+        "name": "Warning",
+        "state": {
+          "none": "None",
+          "low_salt": "Low salt",
+          "maintenance_required": "Maintenance required",
+          "other": "Other warning"
+        }
+      }
+    },
+    "binary_sensor": {
+      "low_salt": {
+        "name": "Low salt"
+      },
+      "maintenance_required": {
+        "name": "Maintenance required"
+      },
+      "problem": {
+        "name": "Problem"
+      },
+      "holiday_mode": {
+        "name": "Holiday mode"
+      },
+      "salt_alarm_enabled": {
+        "name": "Salt alarm enabled"
+      },
+      "maintenance_alarm_enabled": {
+        "name": "Maintenance alarm enabled"
+      }
+    }
+  }
+}

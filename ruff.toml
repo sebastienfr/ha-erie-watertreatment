@@ -1,0 +1,12 @@
+# Configuration aligned with the Home Assistant core.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
+
+[lint.per-file-ignores]
+# The standalone tools and the test bootstrap must extend sys.path before
+# importing the integration, so their imports cannot all sit at the top.
+"tools/*.py" = ["E402"]
+"tests/conftest.py" = ["E402"]

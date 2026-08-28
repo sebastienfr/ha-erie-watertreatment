@@ -1,0 +1,131 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Compte Erie Connect",
+        "description": "Utilisez les mêmes identifiants que l'application mobile Erie Connect / Pentair Home.",
+        "data": {
+          "email": "Adresse e-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter",
+        "description": "Erie Connect a refusé les identifiants enregistrés. Saisissez-les à nouveau.",
+        "data": {
+          "email": "Adresse e-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "select_device": {
+        "title": "Choisissez votre adoucisseur",
+        "description": "Plusieurs adoucisseurs sont rattachés à ce compte. Sélectionnez celui à ajouter ; recommencez la configuration pour ajouter les autres.",
+        "data": {
+          "device_id": "Adoucisseur"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Adresse e-mail ou mot de passe incorrect.",
+      "cannot_connect": "Impossible de joindre le cloud Erie Connect.",
+      "no_device": "Aucun adoucisseur n'est rattaché à ce compte.",
+      "unknown": "Erreur inattendue."
+    },
+    "abort": {
+      "already_configured": "Cet adoucisseur est déjà configuré.",
+      "reauth_successful": "Identifiants mis à jour.",
+      "unique_id_mismatch": "Ce compte pilote un autre adoucisseur que celui configuré.",
+      "no_new_device": "Tous les adoucisseurs de ce compte sont déjà configurés."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_volume": {
+        "name": "Volume total"
+      },
+      "water_flow": {
+        "name": "Débit d'eau"
+      },
+      "remaining_capacity": {
+        "name": "Capacité restante"
+      },
+      "capacity_percentage": {
+        "name": "Niveau de capacité"
+      },
+      "days_remaining": {
+        "name": "Jours restants"
+      },
+      "status": {
+        "name": "Statut"
+      },
+      "last_regeneration": {
+        "name": "Dernière régénération"
+      },
+      "last_maintenance": {
+        "name": "Dernière maintenance"
+      },
+      "regeneration_count": {
+        "name": "Nombre de régénérations"
+      },
+      "salt_used_last_regeneration": {
+        "name": "Sel consommé (dernière régénération)"
+      },
+      "last_regeneration_percentage": {
+        "name": "Niveau de la dernière régénération"
+      },
+      "consumption_today": {
+        "name": "Consommation aujourd'hui"
+      },
+      "consumption_month": {
+        "name": "Consommation ce mois-ci"
+      },
+      "warnings": {
+        "name": "Avertissements"
+      },
+      "water_hardness": {
+        "name": "Dureté de l'eau"
+      },
+      "hardness_unit": {
+        "name": "Unité de dureté"
+      },
+      "system_time": {
+        "name": "Heure du système"
+      },
+      "regeneration_time": {
+        "name": "Heure de régénération programmée"
+      },
+      "device_language": {
+        "name": "Langue de l'appareil"
+      },
+      "warning_state": {
+        "name": "Avertissement",
+        "state": {
+          "none": "Aucun",
+          "low_salt": "Niveau de sel bas",
+          "maintenance_required": "Maintenance requise",
+          "other": "Autre avertissement"
+        }
+      }
+    },
+    "binary_sensor": {
+      "low_salt": {
+        "name": "Niveau de sel bas"
+      },
+      "maintenance_required": {
+        "name": "Maintenance requise"
+      },
+      "problem": {
+        "name": "Problème"
+      },
+      "holiday_mode": {
+        "name": "Mode vacances"
+      },
+      "salt_alarm_enabled": {
+        "name": "Alarme sel activée"
+      },
+      "maintenance_alarm_enabled": {
+        "name": "Alarme maintenance activée"
+      }
+    }
+  }
+}
