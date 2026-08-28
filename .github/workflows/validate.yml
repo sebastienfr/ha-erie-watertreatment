@@ -26,6 +26,11 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+          # The brands check requires the domain to be registered in the
+          # home-assistant/brands repository, which only matters for inclusion
+          # in the default HACS store. Installing from a custom repository does
+          # not depend on it.
+          ignore: brands
 
   ruff:
     name: Ruff (style and errors)
@@ -48,5 +53,6 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+          cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest tests -q
