@@ -316,3 +316,49 @@ def test_monthly_total_still_sums_the_whole_payload():
     from custom_components.erie_watertreatment.api import sum_graph_values
 
     assert sum_graph_values(_graph({1: 209, 2: 350, 3: 310})) == 869.0
+
+
+# --- Local month rebuilt from UTC days ----------------------------------------
+
+MONTH_UTC = _graph({1: 209, 2: 350, 3: 310})
+# Last day of the previous month: 12 L drawn after local midnight, so already
+# part of the new local month.
+PREVIOUS_MONTH_LAST_DAY = _graph({20: 40, 22: 9, 23: 3})
+
+
+def test_local_month_adds_the_opening_spill():
+    """The local month starts before the UTC month east of Greenwich."""
+    from custom_components.erie_watertreatment.api import local_month_total
+
+    assert local_month_total(MONTH_UTC, PREVIOUS_MONTH_LAST_DAY, None, 2) == 869 + 12
+
+
+def test_local_month_removes_the_closing_spill_on_the_last_day():
+    """On the final day, its last hours already belong to the next month."""
+    from custom_components.erie_watertreatment.api import local_month_total
+
+    closing = _graph({21: 5, 22: 7, 23: 4})
+    total = local_month_total(MONTH_UTC, PREVIOUS_MONTH_LAST_DAY, closing, 2)
+    assert total == 869 + 12 - 11
+
+
+def test_local_month_without_offset_is_a_plain_sum():
+    from custom_components.erie_watertreatment.api import local_month_total, sum_graph_values
+
+    assert local_month_total(MONTH_UTC, PREVIOUS_MONTH_LAST_DAY, None, 0) == sum_graph_values(
+        MONTH_UTC
+    )
+
+
+def test_local_month_tolerates_a_missing_spill():
+    """A failed boundary fetch must not void the month."""
+    from custom_components.erie_watertreatment.api import local_month_total
+
+    assert local_month_total(MONTH_UTC, {}, None, 2) == 869.0
+
+
+@pytest.mark.parametrize("payload", [None, {}, "error"])
+def test_local_month_without_data(payload):
+    from custom_components.erie_watertreatment.api import local_month_total
+
+    assert local_month_total(payload, PREVIOUS_MONTH_LAST_DAY, None, 2) is None

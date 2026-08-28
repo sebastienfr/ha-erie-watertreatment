@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
@@ -50,6 +51,11 @@ class ErieData:
     # end of the previous UTC day.
     graph_previous_day: dict[str, Any] = field(default_factory=dict)
     graph_month: dict[str, Any] = field(default_factory=dict)
+    # Last day of the previous month, whose closing hours open the local month.
+    graph_month_spill: dict[str, Any] = field(default_factory=dict)
+    # Set only on the last day of the month, when today's closing hours already
+    # belong to the next local month.
+    graph_month_closing: dict[str, Any] | None = None
     utc_offset_hours: int = 0
 
 
@@ -73,6 +79,9 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
         self.features: dict[str, Any] = {}
         self._slow_countdown = 0
         self._data = ErieData()
+        # The last day of the previous month only changes once a month; there
+        # is no point fetching it on every slow cycle.
+        self._spill_cache: tuple[date, dict[str, Any]] | None = None
 
     async def async_load_features(self) -> dict[str, Any]:
         """Read the capabilities advertised by the appliance, once.
@@ -138,6 +147,7 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
         )
 
         settings, regenerations, graph_day, graph_previous_day, graph_month = results
+        await self._async_update_month_boundaries(today)
 
         # This data is secondary: a failure must not invalidate the whole
         # cycle, and the previous values stay on display.
@@ -155,6 +165,33 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
         for result in results:
             if isinstance(result, BaseException):
                 _LOGGER.debug("Secondary data not refreshed: %s", result)
+
+    async def _async_update_month_boundaries(self, today: date) -> None:
+        """Fetch what is needed to align the month on local time.
+
+        The opening spill comes from the last day of the previous month and is
+        cached: it only changes when the month does. The closing spill is
+        today's own graph, and only matters on the last day of the month.
+        """
+        last_day_previous = today.replace(day=1) - timedelta(days=1)
+
+        if self._spill_cache is None or self._spill_cache[0] != last_day_previous:
+            try:
+                payload = await self.client.async_get_daily_graph(
+                    last_day_previous.day, last_day_previous.month, last_day_previous.year
+                )
+            except ErieError as error:
+                _LOGGER.debug("Month opening spill unavailable: %s", error)
+            else:
+                self._spill_cache = (last_day_previous, _as_dict(payload))
+
+        if self._spill_cache is not None:
+            self._data.graph_month_spill = self._spill_cache[1]
+
+        days_in_month = monthrange(today.year, today.month)[1]
+        self._data.graph_month_closing = (
+            self._data.graph_day if today.day == days_in_month else None
+        )
 
 
 def _as_dict(payload: Any) -> dict[str, Any]:

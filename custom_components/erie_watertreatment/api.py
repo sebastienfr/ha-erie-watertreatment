@@ -196,14 +196,20 @@ def graph_points(payload: Any) -> dict[int, float]:
 
 
 def sum_graph_values(payload: Any) -> float | None:
-    """Total the points of a consumption graph.
-
-    Suitable for a whole month, where the two hours that spill over the
-    boundary are negligible. For a single day, prefer `local_day_total`.
-    """
+    """Total every point of a consumption graph."""
     if not isinstance(payload, dict) or not isinstance(payload.get(FIELD_GRAPH), list):
         return None
     return float(sum(graph_points(payload).values()))
+
+
+def _spill(day_payload: Any, utc_offset_hours: int) -> float:
+    """Volume of a UTC day that already belongs to the next local day."""
+    if utc_offset_hours <= 0:
+        return 0.0
+    threshold = 24 - utc_offset_hours
+    return float(
+        sum(value for hour, value in graph_points(day_payload).items() if hour >= threshold)
+    )
 
 
 def local_day_total(
@@ -226,12 +232,39 @@ def local_day_total(
         return None
 
     if utc_offset_hours > 0:
-        spill = graph_points(previous_utc_day)
-        total = sum(value for hour, value in spill.items() if hour >= 24 - utc_offset_hours)
+        total = _spill(previous_utc_day, utc_offset_hours)
         total += sum(value for hour, value in current.items() if hour <= 23 - utc_offset_hours)
     else:
         total = sum(value for hour, value in current.items() if hour >= -utc_offset_hours)
 
+    return float(total)
+
+
+def local_month_total(
+    month_utc: Any,
+    previous_month_last_day: Any,
+    closing_day: Any,
+    utc_offset_hours: int,
+) -> float | None:
+    """Consumption of the *local* month, rebuilt from UTC days.
+
+    `graphs/month` returns daily totals bucketed on UTC days, so the local
+    month is shifted at both ends. East of Greenwich it starts a couple of
+    hours before the UTC month — those hours live at the end of the last day of
+    the previous month — and ends just as early, the final hours of the last
+    UTC day already belonging to the next local month.
+
+    `closing_day` is that last day, and is only relevant on the final day of
+    the month; pass None otherwise. The correction is small — two hours out of
+    roughly 720 — but free once the daily graphs are being fetched anyway.
+    """
+    total = sum_graph_values(month_utc)
+    if total is None:
+        return None
+
+    total += _spill(previous_month_last_day, utc_offset_hours)
+    if closing_day is not None:
+        total -= _spill(closing_day, utc_offset_hours)
     return float(total)
 
 

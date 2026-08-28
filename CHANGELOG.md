@@ -2,6 +2,22 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.8 — 2026-08-28
+
+### Fixed
+
+- `consumption_this_month` had the same timezone flaw as the daily sensor,
+  fixed in 2.0.7. `graphs/month` returns daily totals bucketed on UTC days, so
+  the local month is shifted at both ends: it opens with the closing hours of
+  the last day of the previous month, and the final hours of the last UTC day
+  already belong to the next local month. Both boundaries are now accounted
+  for — 2292 L instead of 2272 L on the month this was found.
+
+  The opening boundary is cached: it only changes when the month does, so the
+  extra request runs once a month rather than on every cycle. The closing one
+  reuses the daily graph already being fetched, and only applies on the last
+  day of the month.
+
 ## 2.0.7 — 2026-08-28
 
 ### Fixed
@@ -15,10 +31,9 @@ This project follows [semantic versioning](https://semver.org/).
   using the offset of the Home Assistant timezone, so it stays correct across
   daylight saving changes and west of Greenwich.
 
-  `consumption_this_month` keeps a plain sum: two hours out of roughly 720 are
-  negligible. The flow and volume sensors were never affected, since the API
-  returns them without any notion of hour — and neither were the alerts
-  documented in 2.0.6, which rely on those two.
+  The flow and volume sensors were never affected, since the API returns them
+  without any notion of hour — and neither were the alerts documented in 2.0.6,
+  which rely on those two.
 
 ## 2.0.6 — 2026-08-28
 

@@ -28,10 +28,10 @@ from homeassistant.helpers.typing import StateType
 
 from .api import (
     local_day_total,
+    local_month_total,
     parse_int,
     parse_numeric,
     parse_timestamp,
-    sum_graph_values,
 )
 from .const import (
     ATTR_RAW_STATUS,
@@ -377,7 +377,12 @@ SENSORS: tuple[ErieSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfVolume.LITERS,
         state_class=SensorStateClass.TOTAL,
         feature_key=FEATURE_GRAPHS,
-        value_fn=lambda data: sum_graph_values(data.graph_month),
+        value_fn=lambda data: local_month_total(
+            data.graph_month,
+            data.graph_month_spill,
+            data.graph_month_closing,
+            data.utc_offset_hours,
+        ),
     ),
     ErieSensorEntityDescription(
         key=SENSOR_WARNING_STATE,
