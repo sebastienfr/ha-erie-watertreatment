@@ -2,6 +2,18 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.4 — 2026-08-28
+
+Documentation release; the integration code is unchanged since 2.0.3.
+
+### Fixed
+
+- Broken images in the README as rendered by HACS. HACS rewrites the relative
+  paths of Markdown images towards the GitHub CDN, but leaves the `src` of raw
+  HTML tags untouched — and the README is rendered outside the repository, so
+  those resolved to nothing. Every image now uses an absolute URL, which
+  renders correctly on GitHub, in HACS and anywhere else.
+
 ## 2.0.3 — 2026-08-28
 
 ### Added

@@ -1,4 +1,4 @@
-<img src="img/icon.png" width="104" align="right" alt="Erie Water Treatment">
+<img src="https://raw.githubusercontent.com/sebastienfr/ha-erie-watertreatment/main/img/icon.png" width="104" align="right" alt="Erie Water Treatment">
 
 # Erie Water Treatment — Home Assistant integration
 
@@ -12,7 +12,7 @@ remaining capacity, regeneration history, salt usage and alerts.
 ![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
 
-![Dashboard](img/screenshots/dashboard.png)
+![Dashboard](https://raw.githubusercontent.com/sebastienfr/ha-erie-watertreatment/main/img/screenshots/dashboard.png)
 
 > Unofficial integration, not affiliated with Erie Water Treatment or Pentair.
 > The cloud API is not publicly documented: it was reconstructed by observing
@@ -46,7 +46,7 @@ folder of your configuration and restart.
 **Settings → Devices & services → Add integration → Erie Water Treatment**, then
 enter the credentials of the Erie Connect / Pentair Home mobile application.
 
-<img src="img/screenshots/config-flow.png" width="620" alt="Setup screen">
+<img src="https://raw.githubusercontent.com/sebastienfr/ha-erie-watertreatment/main/img/screenshots/config-flow.png" width="620" alt="Setup screen">
 
 The password field is masked, and the form is translated. If the password ever
 changes, Home Assistant offers a **re-authentication** flow instead of forcing
@@ -56,7 +56,7 @@ All entities are grouped under a single device carrying the manufacturer, the
 model, the serial number and the firmware version — so they can be renamed and
 assigned to an area from the interface.
 
-<img src="img/screenshots/device-page.png" width="760" alt="Device page">
+<img src="https://raw.githubusercontent.com/sebastienfr/ha-erie-watertreatment/main/img/screenshots/device-page.png" width="760" alt="Device page">
 
 ## Entities
 
@@ -116,7 +116,7 @@ Every value comes from the same cloud the mobile application uses, so both stay
 in agreement. The screenshot below shows the application next to the dashboard
 above: `2886 L` remaining, `0 L/min`, regeneration scheduled at `02:00`.
 
-<img src="img/screenshots/mobile-app.png" width="330" align="right" alt="Erie Connect mobile application">
+<img src="https://raw.githubusercontent.com/sebastienfr/ha-erie-watertreatment/main/img/screenshots/mobile-app.png" width="330" align="right" alt="Erie Connect mobile application">
 
 | Mobile application | Entity |
 |---|---|
