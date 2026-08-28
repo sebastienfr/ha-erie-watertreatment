@@ -28,6 +28,7 @@ from homeassistant.helpers.typing import StateType
 
 from .api import parse_int, parse_numeric, parse_timestamp, sum_graph_values
 from .const import (
+    ATTR_RAW_STATUS,
     ATTR_REGENERATION_HISTORY,
     ATTR_WARNING_COUNT,
     ATTR_WARNINGS,
@@ -88,6 +89,9 @@ from .const import (
     SENSOR_WARNINGS,
     SENSOR_WATER_FLOW,
     SENSOR_WATER_HARDNESS,
+    STATUS_KEYWORDS,
+    STATUS_STATE_OTHER,
+    STATUS_STATES,
     WARNING_KEYWORDS_MAINTENANCE,
     WARNING_KEYWORDS_SALT,
     WARNING_STATE_LOW_SALT,
@@ -166,6 +170,24 @@ def _warning_summary(data: ErieData) -> str | None:
     if len(summary) <= MAX_STATE_LENGTH:
         return summary
     return summary[: MAX_STATE_LENGTH - len(ELLIPSIS)] + ELLIPSIS
+
+
+def _operating_state(data: ErieData) -> str | None:
+    """Reduce the operating status to a normalised, translatable state.
+
+    `dashboard.status.title` is a free-form English label, which cannot be
+    translated as such. It is classified by keyword; anything unrecognised
+    falls back to "other" rather than being dropped, and the original label
+    stays readable in the `raw_status` attribute.
+    """
+    title = _status(data).get(KEY_TITLE)
+    if not title:
+        return None
+    lowered = str(title).lower()
+    for state, keywords in STATUS_KEYWORDS:
+        if any(keyword in lowered for keyword in keywords):
+            return state
+    return STATUS_STATE_OTHER
 
 
 def _warning_state(data: ErieData) -> str:
@@ -267,8 +289,11 @@ SENSORS: tuple[ErieSensorEntityDescription, ...] = (
         key=SENSOR_STATUS,
         translation_key=SENSOR_STATUS,
         icon="mdi:state-machine",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(STATUS_STATES),
         feature_key=FEATURE_STATUS,
-        value_fn=lambda data: _status(data).get(KEY_TITLE),
+        value_fn=_operating_state,
+        attributes_fn=lambda data: {ATTR_RAW_STATUS: _status(data).get(KEY_TITLE)},
     ),
     ErieSensorEntityDescription(
         key=SENSOR_LAST_REGENERATION,

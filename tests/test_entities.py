@@ -7,6 +7,7 @@ with a leading space, empty `warnings`.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import UTC, datetime
 
 import pytest
@@ -55,12 +56,14 @@ REGENERATIONS = [
 
 @pytest.fixture
 def data() -> ErieData:
+    # Deep copies: a shallow one would let a test mutating a nested value
+    # (`dashboard["status"]["title"]`) leak into the following ones.
     return ErieData(
-        info=dict(INFO),
-        dashboard=dict(DASHBOARD),
+        info=deepcopy(INFO),
+        dashboard=deepcopy(DASHBOARD),
         flow={"flow": 0},
-        settings=dict(SETTINGS),
-        regenerations=list(REGENERATIONS),
+        settings=deepcopy(SETTINGS),
+        regenerations=deepcopy(REGENERATIONS),
         graph_day={"graph": [{"name": f"{hour:02d}", "y": 0} for hour in range(24)]},
         graph_month={"graph": [{"name": "01", "y": 209}, {"name": "02", "y": 350}]},
     )
@@ -80,7 +83,7 @@ def value_of(descriptions, key, data):
         ("remaining_capacity", 2930.0),
         ("capacity_percentage", 97),
         ("days_remaining", 16),
-        ("status", "In Service"),
+        ("status", "in_service"),
         ("regeneration_count", 175),
         ("salt_used_last_regeneration", 2654.0),
         ("last_regeneration_percentage", 84),
@@ -149,6 +152,41 @@ def test_empty_data_does_not_break_entities():
         )
     for description in BINARY_SENSORS:
         assert description.value_fn(empty) in (None, False)
+
+
+# --- Normalised, translatable operating status --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("In Service", "in_service"),  # the only label observed so far
+        ("in service", "in_service"),
+        ("Regenerating", "regenerating"),
+        ("Regeneration in progress", "regenerating"),
+        ("Brine refill", "regenerating"),
+        ("Standby", "standby"),
+        ("Holiday mode", "holiday"),
+        # "Out of service" holds "service" but means a fault: the error
+        # keywords must be matched first.
+        ("Out of service", "error"),
+        ("Error 12", "error"),
+        ("Something unexpected", "other"),
+    ],
+)
+def test_normalised_operating_status(data, title, expected):
+    data.dashboard["status"]["title"] = title
+    assert value_of(SENSORS, "status", data) == expected
+
+
+def test_status_keeps_the_raw_label(data):
+    """The original label stays readable, whatever the classification."""
+    description = next(item for item in SENSORS if item.key == "status")
+    assert description.attributes_fn(data)["raw_status"] == "In Service"
+
+
+def test_status_without_title_is_unknown():
+    assert value_of(SENSORS, "status", ErieData()) is None
 
 
 # --- Normalised, translatable warning ----------------------------------------

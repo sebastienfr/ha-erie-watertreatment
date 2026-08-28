@@ -107,6 +107,37 @@ WARNING_STATES = (
     WARNING_STATE_OTHER,
 )
 
+# Normalised operating states. `dashboard.status.title` is a free-form English
+# label ("In Service"); it is reduced to these keys so Home Assistant can
+# translate it. The raw label stays available as an attribute.
+STATUS_STATE_IN_SERVICE = "in_service"
+STATUS_STATE_REGENERATING = "regenerating"
+STATUS_STATE_STANDBY = "standby"
+STATUS_STATE_HOLIDAY = "holiday"
+STATUS_STATE_ERROR = "error"
+STATUS_STATE_OTHER = "other"
+
+STATUS_STATES = (
+    STATUS_STATE_IN_SERVICE,
+    STATUS_STATE_REGENERATING,
+    STATUS_STATE_STANDBY,
+    STATUS_STATE_HOLIDAY,
+    STATUS_STATE_ERROR,
+    STATUS_STATE_OTHER,
+)
+
+# Matched in order: "Out of service" holds "service" but means a fault, so the
+# error keywords must be tested first.
+STATUS_KEYWORDS = (
+    (STATUS_STATE_ERROR, ("error", "fault", "alarm", "out of service", "failure")),
+    (STATUS_STATE_REGENERATING, ("regen", "recharg", "brine", "backwash")),
+    (STATUS_STATE_HOLIDAY, ("holiday", "vacation", "away")),
+    (STATUS_STATE_STANDBY, ("standby", "stand-by", "idle", "pause")),
+    (STATUS_STATE_IN_SERVICE, ("service", "operation", "running", "normal", "ok")),
+)
+
+ATTR_RAW_STATUS = "raw_status"
+
 # Keywords looked for in the warnings. The `language` header sent to the API is
 # pinned to "en", so the labels always come back in English.
 WARNING_KEYWORDS_SALT = ("salt",)

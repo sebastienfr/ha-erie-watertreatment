@@ -56,7 +56,15 @@
         "name": "Days remaining"
       },
       "status": {
-        "name": "Status"
+        "name": "Status",
+        "state": {
+          "in_service": "In service",
+          "regenerating": "Regenerating",
+          "standby": "Standby",
+          "holiday": "Holiday mode",
+          "error": "Error",
+          "other": "Other"
+        }
       },
       "last_regeneration": {
         "name": "Last regeneration"

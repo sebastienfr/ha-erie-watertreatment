@@ -56,7 +56,15 @@
         "name": "Jours restants"
       },
       "status": {
-        "name": "Statut"
+        "name": "Statut",
+        "state": {
+          "in_service": "En service",
+          "regenerating": "Régénération en cours",
+          "standby": "En veille",
+          "holiday": "Mode vacances",
+          "error": "Erreur",
+          "other": "Autre"
+        }
       },
       "last_regeneration": {
         "name": "Dernière régénération"
