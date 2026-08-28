@@ -254,3 +254,65 @@ def test_token_read_whatever_the_header_case():
 
     assert asyncio.run(scenario()) == {"ok": True}
     assert session.refusals == 0, "the identifier sent was empty"
+
+
+# --- Local day rebuilt from UTC buckets ---------------------------------------
+
+
+def _graph(hours):
+    return {"graph": [{"name": f"{hour:02d}", "y": value} for hour, value in hours.items()]}
+
+
+# Real capture, 28 August 2026, Europe/Paris (UTC+2). The mobile application
+# plotted these at 08:00, 09:00, 10:00 and 11:00 local.
+DAY_28_UTC = _graph({6: 11, 7: 15, 8: 4, 9: 8})
+# The previous UTC day ends with the first two hours of the local 28th.
+DAY_27_UTC = _graph({17: 19, 18: 11, 19: 22, 20: 8, 21: 3, 22: 14, 23: 3})
+
+
+def test_local_day_includes_the_hours_spilling_from_the_previous_utc_day():
+    """The 17 L drawn after local midnight are filed under the previous UTC day.
+
+    Summing a single UTC day dropped them: 38 L reported instead of 55.
+    """
+    from custom_components.erie_watertreatment.api import local_day_total
+
+    assert local_day_total(DAY_27_UTC, DAY_28_UTC, 2) == 55.0
+
+
+def test_local_day_without_offset_matches_the_utc_day():
+    from custom_components.erie_watertreatment.api import local_day_total, sum_graph_values
+
+    assert local_day_total(DAY_27_UTC, DAY_28_UTC, 0) == sum_graph_values(DAY_28_UTC)
+
+
+def test_local_day_west_of_greenwich_skips_the_early_utc_hours():
+    """A negative offset shifts the day the other way; the hours that complete
+    it belong to the next UTC day and are still in the future."""
+    from custom_components.erie_watertreatment.api import local_day_total
+
+    # UTC-5: the local day starts at 05:00 UTC, so 06h..09h all count.
+    assert local_day_total(DAY_27_UTC, DAY_28_UTC, -5) == 38.0
+    # UTC-8: the local day starts at 08:00 UTC, dropping the 06h and 07h buckets.
+    assert local_day_total(DAY_27_UTC, DAY_28_UTC, -8) == 12.0
+
+
+def test_local_day_winter_offset():
+    """Central Europe drops to UTC+1 in winter: one hour spills, not two."""
+    from custom_components.erie_watertreatment.api import local_day_total
+
+    assert local_day_total(DAY_27_UTC, DAY_28_UTC, 1) == 3 + 38.0
+
+
+@pytest.mark.parametrize("payload", [None, {}, {"graph": None}, "error"])
+def test_local_day_without_data(payload):
+    from custom_components.erie_watertreatment.api import local_day_total
+
+    assert local_day_total(payload, payload, 2) is None
+
+
+def test_monthly_total_still_sums_the_whole_payload():
+    """The month keeps a plain sum: two hours out of 720 are negligible."""
+    from custom_components.erie_watertreatment.api import sum_graph_values
+
+    assert sum_graph_values(_graph({1: 209, 2: 350, 3: 310})) == 869.0

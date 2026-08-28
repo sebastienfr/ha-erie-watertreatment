@@ -64,6 +64,7 @@ FIELD_PROFILE = "profile"
 FIELD_ID = "id"
 FIELD_NAME = "name"
 FIELD_GRAPH = "graph"
+FIELD_GRAPH_NAME = "name"
 FIELD_GRAPH_VALUE = "y"
 
 REQUEST_TIMEOUT_SECONDS = 30
@@ -170,24 +171,68 @@ def parse_timestamp(value: Any) -> datetime | None:
         return None
 
 
+def graph_points(payload: Any) -> dict[int, float]:
+    """Index a consumption graph by hour.
+
+    The `graphs/day` endpoint returns `{"graph": [{"name": "00", "y": 12}, ...]}`
+    where `y` is a volume in litres and `name` an hour — expressed in **UTC**,
+    as the mobile application shifts them to local time before plotting.
+    """
+    if not isinstance(payload, dict):
+        return {}
+    points = payload.get(FIELD_GRAPH)
+    if not isinstance(points, list):
+        return {}
+
+    hourly: dict[int, float] = {}
+    for point in points:
+        if not isinstance(point, dict):
+            continue
+        hour = parse_int(point.get(FIELD_GRAPH_NAME))
+        value = parse_numeric(point.get(FIELD_GRAPH_VALUE))
+        if hour is not None and value is not None:
+            hourly[hour] = value
+    return hourly
+
+
 def sum_graph_values(payload: Any) -> float | None:
     """Total the points of a consumption graph.
 
-    The `graphs/*` endpoints return `{"graph": [{"name": "00", "y": 12}, ...]}`
-    where `y` is a volume in litres.
+    Suitable for a whole month, where the two hours that spill over the
+    boundary are negligible. For a single day, prefer `local_day_total`.
     """
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or not isinstance(payload.get(FIELD_GRAPH), list):
         return None
-    points = payload.get(FIELD_GRAPH)
-    if not isinstance(points, list):
+    return float(sum(graph_points(payload).values()))
+
+
+def local_day_total(
+    previous_utc_day: Any, current_utc_day: Any, utc_offset_hours: int
+) -> float | None:
+    """Consumption of the *local* day, rebuilt from UTC days.
+
+    The API buckets consumption by UTC hour. East of Greenwich, the first
+    hours of the local day therefore sit at the end of the previous UTC day:
+    with a +2 offset, water drawn at 00:30 local is filed under 22:00 UTC of
+    the day before. Summing a single UTC day silently drops them — 17 L out of
+    55 on the day this was found.
+
+    West of Greenwich the shift goes the other way, and the missing hours
+    belong to the next UTC day; for the day in progress those hours are still
+    in the future, so leaving them out is correct.
+    """
+    current = graph_points(current_utc_day)
+    if not current and not graph_points(previous_utc_day):
         return None
-    total = 0.0
-    for point in points:
-        if isinstance(point, dict):
-            value = parse_numeric(point.get(FIELD_GRAPH_VALUE))
-            if value is not None:
-                total += value
-    return total
+
+    if utc_offset_hours > 0:
+        spill = graph_points(previous_utc_day)
+        total = sum(value for hour, value in spill.items() if hour >= 24 - utc_offset_hours)
+        total += sum(value for hour, value in current.items() if hour <= 23 - utc_offset_hours)
+    else:
+        total = sum(value for hour, value in current.items() if hour >= -utc_offset_hours)
+
+    return float(total)
 
 
 class ErieConnectClient:

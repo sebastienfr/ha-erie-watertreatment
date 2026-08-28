@@ -26,7 +26,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .api import parse_int, parse_numeric, parse_timestamp, sum_graph_values
+from .api import (
+    local_day_total,
+    parse_int,
+    parse_numeric,
+    parse_timestamp,
+    sum_graph_values,
+)
 from .const import (
     ATTR_RAW_STATUS,
     ATTR_REGENERATION_HISTORY,
@@ -360,7 +366,9 @@ SENSORS: tuple[ErieSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfVolume.LITERS,
         state_class=SensorStateClass.TOTAL,
         feature_key=FEATURE_GRAPHS,
-        value_fn=lambda data: sum_graph_values(data.graph_day),
+        value_fn=lambda data: local_day_total(
+            data.graph_previous_day, data.graph_day, data.utc_offset_hours
+        ),
     ),
     ErieSensorEntityDescription(
         key=SENSOR_CONSUMPTION_MONTH,

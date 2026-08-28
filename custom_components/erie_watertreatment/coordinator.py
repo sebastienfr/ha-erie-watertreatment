@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -45,7 +45,12 @@ class ErieData:
     settings: dict[str, Any] = field(default_factory=dict)
     regenerations: list[dict[str, Any]] = field(default_factory=list)
     graph_day: dict[str, Any] = field(default_factory=dict)
+    # The previous UTC day, needed to rebuild the local day: the API buckets
+    # consumption by UTC hour, so the first hours of the local day sit at the
+    # end of the previous UTC day.
+    graph_previous_day: dict[str, Any] = field(default_factory=dict)
     graph_month: dict[str, Any] = field(default_factory=dict)
+    utc_offset_hours: int = 0
 
 
 class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
@@ -116,16 +121,23 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
 
     async def _async_update_slow_data(self) -> None:
         """Refresh settings, history and consumption graphs."""
-        today = dt_util.now().date()
+        now = dt_util.now()
+        today = now.date()
+        yesterday = today - timedelta(days=1)
+
+        offset = now.utcoffset()
+        self._data.utc_offset_hours = round(offset.total_seconds() / 3600) if offset else 0
+
         results = await asyncio.gather(
             self.client.async_get_endpoint(ENDPOINT_SETTINGS),
             self.client.async_get_endpoint(ENDPOINT_REGENERATIONS),
             self.client.async_get_daily_graph(today.day, today.month, today.year),
+            self.client.async_get_daily_graph(yesterday.day, yesterday.month, yesterday.year),
             self.client.async_get_monthly_graph(today.month, today.year),
             return_exceptions=True,
         )
 
-        settings, regenerations, graph_day, graph_month = results
+        settings, regenerations, graph_day, graph_previous_day, graph_month = results
 
         # This data is secondary: a failure must not invalidate the whole
         # cycle, and the previous values stay on display.
@@ -135,6 +147,8 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
             self._data.regenerations = regenerations
         if not isinstance(graph_day, BaseException):
             self._data.graph_day = _as_dict(graph_day)
+        if not isinstance(graph_previous_day, BaseException):
+            self._data.graph_previous_day = _as_dict(graph_previous_day)
         if not isinstance(graph_month, BaseException):
             self._data.graph_month = _as_dict(graph_month)
 

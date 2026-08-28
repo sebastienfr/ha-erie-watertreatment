@@ -2,6 +2,24 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.7 — 2026-08-28
+
+### Fixed
+
+- `consumption_today` under-reported the day's consumption. The API buckets
+  consumption by **UTC** hour — the mobile application shifts them to local time
+  before plotting — so east of Greenwich the first hours of the local day sit at
+  the end of the previous UTC day. Summing a single UTC day silently dropped
+  them: 38 L reported against 55 L actually consumed on the day this was found,
+  a 31 % shortfall. The sensor now rebuilds the local day from two UTC days,
+  using the offset of the Home Assistant timezone, so it stays correct across
+  daylight saving changes and west of Greenwich.
+
+  `consumption_this_month` keeps a plain sum: two hours out of roughly 720 are
+  negligible. The flow and volume sensors were never affected, since the API
+  returns them without any notion of hour — and neither were the alerts
+  documented in 2.0.6, which rely on those two.
+
 ## 2.0.6 — 2026-08-28
 
 Documentation release; the integration code is unchanged since 2.0.3. The water
