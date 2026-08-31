@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.erie_watertreatment.api import ErieConnectClient, parse_numeric
 from custom_components.erie_watertreatment.coordinator import ErieData
@@ -362,3 +364,64 @@ def test_local_month_without_data(payload):
     from custom_components.erie_watertreatment.api import local_month_total
 
     assert local_month_total(payload, PREVIOUS_MONTH_LAST_DAY, None, 2) is None
+
+
+# --- Freshness of the day graph -----------------------------------------------
+
+
+class _GraphRecordingClient:
+    """Client stand-in that records which graphs each cycle asks for."""
+
+    def __init__(self):
+        self.daily_graphs = []
+        self.monthly_graphs = 0
+
+    async def async_get_endpoint(self, endpoint):
+        return {}
+
+    async def async_get_daily_graph(self, day, month, year):
+        self.daily_graphs.append(date(year, month, day))
+        return _graph({6: 11})
+
+    async def async_get_monthly_graph(self, month, year):
+        self.monthly_graphs += 1
+        return _graph({1: 209})
+
+
+def _run_cycles(count):
+    from custom_components.erie_watertreatment.coordinator import ErieDataUpdateCoordinator
+
+    client = _GraphRecordingClient()
+    coordinator = ErieDataUpdateCoordinator(None, None, client)
+    data = None
+    for _ in range(count):
+        data = asyncio.run(coordinator._async_update_data())
+    return client, data
+
+
+def test_day_graph_is_refreshed_on_every_cycle():
+    """`consumption_today` trailed the total counter by several litres.
+
+    The counter is read every cycle, the day graph only on the slow one: the
+    two tiles of the dashboard were up to fifteen minutes apart.
+    """
+    client, _ = _run_cycles(3)
+
+    assert client.daily_graphs.count(dt_util.now().date()) == 3
+
+
+def test_frozen_graphs_are_only_fetched_once():
+    """Past days no longer move: polling them every cycle would be wasted."""
+    client, _ = _run_cycles(3)
+
+    past = [day for day in client.daily_graphs if day != dt_util.now().date()]
+    assert len(past) == len(set(past))
+    assert client.monthly_graphs == 1
+
+
+def test_previous_day_survives_the_cached_cycles():
+    """The spilled hours must stay available once yesterday is served from the
+    cache, otherwise the local day would lose its first hours."""
+    _, data = _run_cycles(3)
+
+    assert data.graph_previous_day == _graph({6: 11})

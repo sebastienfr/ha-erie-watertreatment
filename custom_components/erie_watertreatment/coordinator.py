@@ -36,8 +36,10 @@ _LOGGER = logging.getLogger(__name__)
 class ErieData:
     """Snapshot of the water softener data.
 
-    The `info`, `dashboard` and `flow` fields are refreshed on every cycle;
-    the others are refreshed periodically (see SLOW_UPDATE_CYCLES).
+    The `info`, `dashboard`, `flow` and day graph fields are refreshed on every
+    cycle — the day graph feeds `consumption_today`, which has to keep up with
+    the counter `info` carries. The others are refreshed periodically (see
+    SLOW_UPDATE_CYCLES).
     """
 
     info: dict[str, Any] = field(default_factory=dict)
@@ -82,6 +84,8 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
         # The last day of the previous month only changes once a month; there
         # is no point fetching it on every slow cycle.
         self._spill_cache: tuple[date, dict[str, Any]] | None = None
+        # Yesterday's graph is frozen once the day is over: fetch it once a day.
+        self._previous_day_cache: tuple[date, dict[str, Any]] | None = None
 
     async def async_load_features(self) -> dict[str, Any]:
         """Read the capabilities advertised by the appliance, once.
@@ -109,6 +113,7 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
                 self.client.async_get_endpoint(ENDPOINT_INFO),
                 self.client.async_get_endpoint(ENDPOINT_DASHBOARD),
                 self.client.async_get_endpoint(ENDPOINT_FLOW),
+                self._async_refresh_day_graphs(),
             )
             self._data.info = _as_dict(results[0])
             self._data.dashboard = _as_dict(results[1])
@@ -128,8 +133,16 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
 
         return self._data
 
-    async def _async_update_slow_data(self) -> None:
-        """Refresh settings, history and consumption graphs."""
+    async def _async_refresh_day_graphs(self) -> None:
+        """Refresh the hourly graphs the current local day is built from.
+
+        This runs on every cycle, unlike the rest of the graphs: `total_volume`
+        is read at that pace too, and reading `consumption_today` any slower
+        left it several litres behind the counter on the dashboard.
+
+        Yesterday's graph no longer moves, so it is fetched once a day; the
+        day in progress is the only one worth polling.
+        """
         now = dt_util.now()
         today = now.date()
         yesterday = today - timedelta(days=1)
@@ -137,17 +150,44 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
         offset = now.utcoffset()
         self._data.utc_offset_hours = round(offset.total_seconds() / 3600) if offset else 0
 
+        try:
+            if self._previous_day_cache is None or self._previous_day_cache[0] != yesterday:
+                payload = await self.client.async_get_daily_graph(
+                    yesterday.day, yesterday.month, yesterday.year
+                )
+                self._previous_day_cache = (yesterday, _as_dict(payload))
+
+            graph_day = await self.client.async_get_daily_graph(today.day, today.month, today.year)
+        except ErieError as error:
+            # Secondary data: the previous values stay on display rather than
+            # failing the cycle.
+            _LOGGER.debug("Day graphs not refreshed: %s", error)
+            return
+
+        self._data.graph_day = _as_dict(graph_day)
+        if self._previous_day_cache is not None:
+            self._data.graph_previous_day = self._previous_day_cache[1]
+
+        # The closing spill is today's own graph, and only matters on the last
+        # day of the month; it is set here so it never points at a stale copy.
+        days_in_month = monthrange(today.year, today.month)[1]
+        self._data.graph_month_closing = (
+            self._data.graph_day if today.day == days_in_month else None
+        )
+
+    async def _async_update_slow_data(self) -> None:
+        """Refresh settings, history and the monthly consumption graph."""
+        today = dt_util.now().date()
+
         results = await asyncio.gather(
             self.client.async_get_endpoint(ENDPOINT_SETTINGS),
             self.client.async_get_endpoint(ENDPOINT_REGENERATIONS),
-            self.client.async_get_daily_graph(today.day, today.month, today.year),
-            self.client.async_get_daily_graph(yesterday.day, yesterday.month, yesterday.year),
             self.client.async_get_monthly_graph(today.month, today.year),
             return_exceptions=True,
         )
 
-        settings, regenerations, graph_day, graph_previous_day, graph_month = results
-        await self._async_update_month_boundaries(today)
+        settings, regenerations, graph_month = results
+        await self._async_update_month_spill(today)
 
         # This data is secondary: a failure must not invalidate the whole
         # cycle, and the previous values stay on display.
@@ -155,10 +195,6 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
             self._data.settings = _as_dict(settings)
         if not isinstance(regenerations, BaseException) and isinstance(regenerations, list):
             self._data.regenerations = regenerations
-        if not isinstance(graph_day, BaseException):
-            self._data.graph_day = _as_dict(graph_day)
-        if not isinstance(graph_previous_day, BaseException):
-            self._data.graph_previous_day = _as_dict(graph_previous_day)
         if not isinstance(graph_month, BaseException):
             self._data.graph_month = _as_dict(graph_month)
 
@@ -166,12 +202,11 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
             if isinstance(result, BaseException):
                 _LOGGER.debug("Secondary data not refreshed: %s", result)
 
-    async def _async_update_month_boundaries(self, today: date) -> None:
-        """Fetch what is needed to align the month on local time.
+    async def _async_update_month_spill(self, today: date) -> None:
+        """Fetch the hours that open the local month.
 
-        The opening spill comes from the last day of the previous month and is
-        cached: it only changes when the month does. The closing spill is
-        today's own graph, and only matters on the last day of the month.
+        They live at the end of the last day of the previous month, which is
+        cached: it only changes when the month does.
         """
         last_day_previous = today.replace(day=1) - timedelta(days=1)
 
@@ -187,11 +222,6 @@ class ErieDataUpdateCoordinator(DataUpdateCoordinator[ErieData]):
 
         if self._spill_cache is not None:
             self._data.graph_month_spill = self._spill_cache[1]
-
-        days_in_month = monthrange(today.year, today.month)[1]
-        self._data.graph_month_closing = (
-            self._data.graph_day if today.day == days_in_month else None
-        )
 
 
 def _as_dict(payload: Any) -> dict[str, Any]:

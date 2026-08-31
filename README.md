@@ -140,14 +140,16 @@ are **not** exposed; see [Known limitations](#known-limitations).
 
 ## Polling
 
-Live data (status, flow, volume, capacity) is polled every **90 seconds**.
-Settings, regeneration history and consumption graphs change slowly and are
-re-read roughly every **15 minutes**, to keep the load on an undocumented API
-reasonable.
+Live data (status, flow, volume, capacity) is polled every **90 seconds**, and
+so is the hourly graph of the current day: `consumption_today` is compared
+against the total counter on the same dashboard, and the two must not drift
+apart. Settings, regeneration history and the monthly graph change slowly and
+are re-read roughly every **15 minutes**, to keep the load on an undocumented
+API reasonable.
 
 Two consequences worth knowing:
 
-- `system_time`, `water_hardness` and the consumption sensors can lag by up to
+- `system_time`, `water_hardness` and `consumption_this_month` can lag by up to
   a quarter of an hour.
 - The appliance's own clock may drift from real time — a couple of minutes is
   normal, and `system_time` reports it faithfully rather than correcting it.

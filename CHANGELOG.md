@@ -2,6 +2,20 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.9 — 2026-08-31
+
+### Fixed
+
+- `consumption_today` lagged behind `total_volume`: the counter is read on
+  every cycle (90 s) while the hourly graph it is rebuilt from was only
+  fetched on the slow cycle, once every fifteen minutes. The dashboard showed
+  64 L against 68 L drawn since midnight — the same water, read at two
+  different moments. The day graph now refreshes on every cycle, like the
+  counter.
+
+  The extra request is paid for elsewhere: yesterday's graph is frozen once
+  the day is over and is now fetched once a day instead of every slow cycle.
+
 ## 2.0.8 — 2026-08-28
 
 ### Fixed
