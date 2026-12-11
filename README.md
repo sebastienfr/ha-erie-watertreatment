@@ -177,12 +177,14 @@ editor**, replacing the `erie_home` prefix with your own.
             - condition: state
               entity: binary_sensor.erie_home_problem
               state: "on"
-          content: >-
-            ## ⚠️ {{ states('sensor.erie_home_warning') }}
+          content: |-
+            ## ⚠️ {{ state_translated('sensor.erie_home_warning') }}
 
+            {% if is_state('sensor.erie_home_warning', 'other') %}
             {% for w in state_attr('sensor.erie_home_warnings', 'warnings') %}
             - {{ w }}
             {% endfor %}
+            {% endif %}
 
         - type: heading
           heading: Status
