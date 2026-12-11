@@ -2,6 +2,18 @@
 
 This project follows [semantic versioning](https://semver.org/).
 
+## 2.0.10 — 2026-12-11
+
+### Fixed
+
+- The alert card of the README dashboard showed the raw warning key
+  (`⚠️ low_salt`) instead of its translation (`⚠️ Niveau de sel bas` on a
+  French instance): it read the sensor with `states()`, which returns the key.
+  It now uses `state_translated()`. The raw API labels, always in English, are
+  listed only for an unrecognised warning, and several of them now render as a
+  list instead of a single line. Copy the updated card into your dashboard;
+  the integration itself is unchanged.
+
 ## 2.0.9 — 2026-08-31
 
 ### Fixed
