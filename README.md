@@ -160,6 +160,10 @@ The view above uses **native cards only**, with no extra HACS dependency.
 Copy it into **Settings → Dashboards → your dashboard → ⋮ → Raw configuration
 editor**, replacing the `erie_home` prefix with your own.
 
+A preconfigured card shipped with the integration, to replace this copy, is a
+possible evolution: see
+[BACKLOG.md](https://github.com/sebastienfr/ha-erie-watertreatment/blob/main/BACKLOG.md).
+
 <details>
 <summary>Full YAML of the view</summary>
 
